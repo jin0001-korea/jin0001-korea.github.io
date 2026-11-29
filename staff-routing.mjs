@@ -26,7 +26,7 @@ export function staffMenu(role) {
     ['alerts', 'bell', '확인 · 알림'],
     ['scores', 'star', '점수 · 리오더'],
     ['timeoff', 'calendar', admin ? '휴무 관리' : '휴무 신청'],
-    ...(admin ? [['cash-receipts','report','현금영수증 관리'], ['instructors', 'users', '계정 · 권한 관리'], ['settings', 'settings', '운영 설정'], ['guide','help','기능 · 업무 안내']] : []),
+    ...(admin ? [['cash-receipts','report','현금영수증 관리'], ['crm','users','CRM 문자 관리'], ['instructors', 'users', '계정 · 권한 관리'], ['settings', 'settings', '운영 설정'], ['guide','help','기능 · 업무 안내']] : []),
   ];
 }
 
@@ -37,7 +37,7 @@ export function staffMenuGroups(role, currentPage = '') {
     ['booking', '예약 · 고객', 'calendar', ['bookings', 'changes', 'calls', 'payments', 'friend-matches']],
     ['lessons', role === 'admin' ? '강습 운영' : '나의 강습', 'report', ['schedules', 'reports', 'timeoff']],
     ['insights', '확인 · 성과', 'sheet', ['alerts', 'overview', 'scores']],
-    ['management', '운영 관리', 'settings', ['cash-receipts', 'instructors', 'settings', 'guide']],
+    ['management', '운영 관리', 'settings', ['cash-receipts', 'crm', 'instructors', 'settings', 'guide']],
   ].map(([id, label, icon, pages]) => {
     const items = pages.map(page => menu.get(page)).filter(Boolean);
     return {id, label, icon, items, active: items.some(([page]) => page === currentPage)};

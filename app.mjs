@@ -18,13 +18,14 @@ import { mountDriveMedia, mountDriveSettings } from './drive-media-view.mjs?v=21
 import {mountSolapiSettings} from './solapi-settings-view.mjs?v=37';
 import {solapiAction} from './solapi-api.mjs?v=10';
 import { enablePushNotifications, getPushStatus, disablePushNotifications } from './push-client.mjs?v=10';
-import { currentSession, signOut, onSessionChange, consumeSetupLink, renderAuthScreen } from './auth-client.mjs?v=16';
+import { currentSession, signOut, onSessionChange, consumeSetupLink, renderAuthScreen, supabase } from './auth-client.mjs?v=16';
 import { fetchWorkspace, saveRemoteReport, saveRemoteProof, getRemotePhoto, saveRemoteResponse, saveRemoteReview, saveRemoteSettings, importRemoteSchedules, accountAction, setMemberStatus, surveyAction, reviewsAction, automationAction, markAlertRead, markReservationChangeNotificationRead } from './workspace-api.mjs?v=37';
 import { requestTimeOff, reviewTimeOff, cancelTimeOff } from './workspace-api.mjs?v=37';
 import {staffDirectoryGroups,canManageInstructor,instructorNameChange,instructorLinkedScheduleCount,renderInstructorDirectoryActions} from './staff-directory.mjs?v=1';
-import {staffDestination, requestedBooking, bookingWorkspaceUrl, staffMenu, staffMenuGroups, staffRoleLabel, canUseAdminGuide} from './staff-routing.mjs?v=41';
+import {staffDestination, requestedBooking, bookingWorkspaceUrl, staffMenu, staffMenuGroups, staffRoleLabel, canUseAdminGuide} from './staff-routing.mjs?v=42';
 import {renderScheduleRental} from './schedule-rental.mjs?v=1';
 import {schedulePaymentNeedsAttention,renderSchedulePayment} from './schedule-payment.mjs?v=2';
+import {renderCrmPage,collectCrmForm,CRM_DEFAULTS} from './crm-view.mjs?v=1';
 
 const RESERVATION_SITE_URL = bookingWorkspaceUrl(location.href);
 let bookingRequested=requestedBooking(location.search)||location.hash==='#bookings';
@@ -139,7 +140,7 @@ function status(s) {
 }
 const steps=s=>`<div class="progress-steps">${[['만남',s.checkIn],['헤어짐',s.checkOut],['보고서',s.report]].map(([t,v])=>`<span class="step"><i class="dot ${v?'done':'pending'}">${v?icon('check'):''}</i>${t}</span>`).join('')}</div>`;
 const empty=(title,sub='')=>`<div class="empty-state"><div class="empty-illustration">${icon('check')}</div><strong>${esc(title)}</strong><p>${esc(sub)}</p></div>`;
-const pageTitles={payments:'입금 검토','cash-receipts':'현금영수증 관리',guide:'기능 · 업무 안내',bookings:'예약 · 강사 배정',changes:'고객 일정 요청',calls:'상담 · 전화',timeoff:'휴무 신청',dashboard:'운영 현황',overview:'통합 현황표',schedules:'강습 일정',reports:'보고서 관리',alerts:'확인 · 알림',instructors:'계정 · 권한 관리',scores:'만족도 · 리오더',settings:'운영 설정'};
+const pageTitles={payments:'입금 검토','cash-receipts':'현금영수증 관리',crm:'CRM 문자 관리',guide:'기능 · 업무 안내',bookings:'예약 · 강사 배정',changes:'고객 일정 요청',calls:'상담 · 전화',timeoff:'휴무 신청',dashboard:'운영 현황',overview:'통합 현황표',schedules:'강습 일정',reports:'보고서 관리',alerts:'확인 · 알림',instructors:'계정 · 권한 관리',scores:'만족도 · 리오더',settings:'운영 설정'};
 const mountainArt=`<svg class="hero-art" viewBox="0 0 360 160" fill="none" aria-hidden="true"><circle cx="279" cy="36" r="24" fill="#d5edaa"/><path d="m0 160 96-128 68 80 58-72 138 120" fill="#70b4b5" opacity=".32"/><path d="m70 160 108-144 126 144" fill="#e7f1eb"/><path d="m149 55 29-39 36 41-21-10-17 13-13-12-14 7Z" fill="white"/><path d="m178 16 126 144H163l15-144Z" fill="#a8d0cb"/><path d="m96 160 57-67 53 67M244 160l54-70 62 70" fill="#234d50" opacity=".65"/><path d="m290 87 8-12 8 12m-8-5v44M37 131l9-14 9 14m-9-8v29" stroke="#d5edaa" stroke-width="2"/><path d="M208 83c-38 16-33 29 3 33s33 23 8 44" stroke="white" stroke-width="3" stroke-dasharray="4 5"/></svg>`;
 function render() {
   if(!state.profile||passwordMode){clearAdminGuide();return;}
@@ -155,7 +156,7 @@ function render() {
   const pendingReceipts=canManageCashReceipts(state.profile)?state.cashReceipts?.summary?.pendingCount||0:0;
   const pending=warnings().filter(isPending).length+unreadChanges+unreadRequests+pendingReceipts;const unread=unreadNotifications().length+unreadChanges+unreadRequests+pendingReceipts;
   const nav=staffMenu(ui.role);
-  app.innerHTML=`<div class="app"><aside class="sidebar"><a class="brand" href="#dashboard"><span class="brand-mark">${icon('mountain')}</span><span class="brand-name">SLOPE<small>통합 운영관리</small></span></a><div class="workspace-badge"><span class="workspace-logo">S</span><span>스노우파크 스키스쿨<small>2026 / 27 SEASON</small></span></div><div class="nav-label">업무 메뉴</div><nav class="staff-navigation" aria-label="업무 메뉴">${groupedStaffNavigation({pending})}</nav><div class="sidebar-bottom"><div class="season-card">${icon('snow')}<strong>좋은 강습의 시작,<br>꼼꼼한 기록에서.</strong><p>오늘의 모든 순간을 연결하세요.</p><span>26 / 27 WINTER SEASON</span></div><div class="sidebar-foot">SLOPE © 2026</div></div></aside><main class="main"><header class="topbar"><div class="breadcrumbs">워크스페이스 <span>/</span> <strong>${ui.role==='instructor'?'강사 업무':'관리자 업무'}</strong></div><div class="topbar-right"><button class="btn ghost small workspace-refresh" data-action="refresh" aria-label="서버의 최신 강습 기록 새로고침" title="서버의 최신 기록 새로고침">${icon('refresh')}<span>새로고침</span></button><span class="status-badge ${ui.role==='admin'?'info':'success'}">${ui.role==='admin'?'관리자':'강사'} 계정</span><button class="btn ghost small account-button" data-action="account">${esc(state.profile.display_name)}</button><button class="btn ghost small" data-action="logout">로그아웃</button><button class="icon-btn notification-button" data-action="alerts" aria-label="읽지 않은 알림 ${unread}건" title="읽지 않은 알림 ${unread}건">${icon('bell')}${unread?'<i></i>':''}</button>${avatar(state.profile.display_name)}</div></header><div class="content">${!['alerts','cash-receipts'].includes(ui.page)?renderCashReceiptNotice({profile:state.profile,data:state.cashReceipts,error:state.cashReceiptsError,compact:true}):''}${unreadRequests&&ui.page!=='alerts'?`<a class="btn secondary" href="/booking/#changes" style="width:100%;justify-content:space-between;white-space:normal;text-align:left;margin-bottom:22px">${icon('bell')}<span>읽지 않은 고객 일정 요청 알림 <strong>${unreadRequests}건</strong>이 있습니다.</span><span>요청 검토하기 ${icon('arrow')}</span></a>`:''}${unreadChanges?`<button type="button" class="btn secondary" data-action="alerts" style="width:100%;justify-content:space-between;white-space:normal;text-align:left;margin-bottom:22px">${icon('bell')}<span>새 예약 변경 알림 <strong>${unreadChanges}건</strong>이 있습니다.</span><span>확인하기 ${icon('arrow')}</span></button>`:''}${ui.page==='cash-receipts'?cashReceiptPage():ui.page==='bookings'&&ui.role==='admin'?bookingPage():ui.page==='guide'?adminGuidePage():ui.page==='timeoff'?timeOffPage():ui.page==='dashboard'?dashboard():ui.page==='overview'?head('통합 현황표','시트처럼 전체 현황을 보고, 필요한 행의 상세 기록을 확인하세요.')+renderOverview({state,ui,escapeHTML:esc,icon,now:now()}):ui.page==='schedules'?schedulePage():ui.page==='reports'?reportPage():ui.page==='alerts'?alertPage():ui.page==='instructors'?instructorPage():ui.page==='scores'?head('만족도 · 리오더','고객 평가와 강사별 지표를 함께 확인합니다. 자유 의견은 공개하지 않습니다.')+renderScorePage({role:ui.role,profile:state.profile,scores:state.scores||[],roster:state.roster,schedules:[...state.schedules,...(state.archivedSchedules||[])],reviewPublish:ui.role==='admin'?reviewPublish:null,escapeHTML:esc})+renderWebReorders({state,escapeHTML:esc})+renderPerformance({role:ui.role,profile:state.profile,metrics:state.metrics||[],roster:state.roster,escapeHTML:esc}):settingsPage()}<footer class="content-footer"><span>작은 기록이 더 좋은 강습을 만듭니다.</span><span>모든 시간은 한국 시간(KST) 기준</span></footer></div></main><nav class="mobile-nav">${nav.filter(([id])=>['dashboard','schedules','alerts','timeoff'].includes(id)).map(([id,i,t])=>`<a href="#${id}" class="${ui.page===id?'active':''}">${icon(i)}<span>${t}</span></a>`).join('')}<button type="button" data-action="more">${icon('grid')}<span>전체 메뉴</span></button></nav></div>`;
+  app.innerHTML=`<div class="app"><aside class="sidebar"><a class="brand" href="#dashboard"><span class="brand-mark">${icon('mountain')}</span><span class="brand-name">SLOPE<small>통합 운영관리</small></span></a><div class="workspace-badge"><span class="workspace-logo">S</span><span>스노우파크 스키스쿨<small>2026 / 27 SEASON</small></span></div><div class="nav-label">업무 메뉴</div><nav class="staff-navigation" aria-label="업무 메뉴">${groupedStaffNavigation({pending})}</nav><div class="sidebar-bottom"><div class="season-card">${icon('snow')}<strong>좋은 강습의 시작,<br>꼼꼼한 기록에서.</strong><p>오늘의 모든 순간을 연결하세요.</p><span>26 / 27 WINTER SEASON</span></div><div class="sidebar-foot">SLOPE © 2026</div></div></aside><main class="main"><header class="topbar"><div class="breadcrumbs">워크스페이스 <span>/</span> <strong>${ui.role==='instructor'?'강사 업무':'관리자 업무'}</strong></div><div class="topbar-right"><button class="btn ghost small workspace-refresh" data-action="refresh" aria-label="서버의 최신 강습 기록 새로고침" title="서버의 최신 기록 새로고침">${icon('refresh')}<span>새로고침</span></button><span class="status-badge ${ui.role==='admin'?'info':'success'}">${ui.role==='admin'?'관리자':'강사'} 계정</span><button class="btn ghost small account-button" data-action="account">${esc(state.profile.display_name)}</button><button class="btn ghost small" data-action="logout">로그아웃</button><button class="icon-btn notification-button" data-action="alerts" aria-label="읽지 않은 알림 ${unread}건" title="읽지 않은 알림 ${unread}건">${icon('bell')}${unread?'<i></i>':''}</button>${avatar(state.profile.display_name)}</div></header><div class="content">${!['alerts','cash-receipts'].includes(ui.page)?renderCashReceiptNotice({profile:state.profile,data:state.cashReceipts,error:state.cashReceiptsError,compact:true}):''}${unreadRequests&&ui.page!=='alerts'?`<a class="btn secondary" href="/booking/#changes" style="width:100%;justify-content:space-between;white-space:normal;text-align:left;margin-bottom:22px">${icon('bell')}<span>읽지 않은 고객 일정 요청 알림 <strong>${unreadRequests}건</strong>이 있습니다.</span><span>요청 검토하기 ${icon('arrow')}</span></a>`:''}${unreadChanges?`<button type="button" class="btn secondary" data-action="alerts" style="width:100%;justify-content:space-between;white-space:normal;text-align:left;margin-bottom:22px">${icon('bell')}<span>새 예약 변경 알림 <strong>${unreadChanges}건</strong>이 있습니다.</span><span>확인하기 ${icon('arrow')}</span></button>`:''}${ui.page==='cash-receipts'?cashReceiptPage():ui.page==='crm'?crmPage():ui.page==='bookings'&&ui.role==='admin'?bookingPage():ui.page==='guide'?adminGuidePage():ui.page==='timeoff'?timeOffPage():ui.page==='dashboard'?dashboard():ui.page==='overview'?head('통합 현황표','시트처럼 전체 현황을 보고, 필요한 행의 상세 기록을 확인하세요.')+renderOverview({state,ui,escapeHTML:esc,icon,now:now()}):ui.page==='schedules'?schedulePage():ui.page==='reports'?reportPage():ui.page==='alerts'?alertPage():ui.page==='instructors'?instructorPage():ui.page==='scores'?head('만족도 · 리오더','고객 평가와 강사별 지표를 함께 확인합니다. 자유 의견은 공개하지 않습니다.')+renderScorePage({role:ui.role,profile:state.profile,scores:state.scores||[],roster:state.roster,schedules:[...state.schedules,...(state.archivedSchedules||[])],reviewPublish:ui.role==='admin'?reviewPublish:null,escapeHTML:esc})+renderWebReorders({state,escapeHTML:esc})+renderPerformance({role:ui.role,profile:state.profile,metrics:state.metrics||[],roster:state.roster,escapeHTML:esc}):settingsPage()}<footer class="content-footer"><span>작은 기록이 더 좋은 강습을 만듭니다.</span><span>모든 시간은 한국 시간(KST) 기준</span></footer></div></main><nav class="mobile-nav">${nav.filter(([id])=>['dashboard','schedules','alerts','timeoff'].includes(id)).map(([id,i,t])=>`<a href="#${id}" class="${ui.page===id?'active':''}">${icon(i)}<span>${t}</span></a>`).join('')}<button type="button" data-action="more">${icon('grid')}<span>전체 메뉴</span></button></nav></div>`;
   bind();
   const driveHost=$('#drive-settings-host');
   if(driveHost&&ui.role==='admin')driveSettingsView=mountDriveSettings(driveHost,{profile:state.profile,api:driveMediaAction,onConnectionOpen:url=>{location.assign(ownerAuthorizationUrl(url));},onSaved:()=>{mainDirty=false;}});
@@ -279,9 +280,10 @@ function bindReviewPublish(){
 }
 function bind() {
   bindCashReceipts();
+  bindCrm();
   if(ui.page==='guide')bindAdminGuide();
   if(ui.page==='scores'&&ui.role==='admin')bindReviewPublish();
-  app.querySelectorAll('a[href^="#"]').forEach(a=>a.onclick=e=>{e.preventDefault();const page=a.getAttribute('href').slice(1);if(pageTitles[page]&&(ui.role==='admin'||!['settings','instructors','bookings','changes','calls','payments','guide','cash-receipts'].includes(page)))go(page);});
+  app.querySelectorAll('a[href^="#"]').forEach(a=>a.onclick=e=>{e.preventDefault();const page=a.getAttribute('href').slice(1);if(pageTitles[page]&&(ui.role==='admin'||!['settings','instructors','bookings','changes','calls','payments','guide','cash-receipts','crm'].includes(page)))go(page);});
   app.querySelectorAll('[data-filter]').forEach(b=>b.onclick=()=>{ui.filter=b.dataset.filter;render();});
   app.querySelectorAll('[data-alert-filter]').forEach(b=>b.onclick=()=>{ui.alertFilter=b.dataset.alertFilter;render();});
   app.querySelectorAll('[data-report-filter]').forEach(b=>b.onclick=()=>{ui.reportFilter=b.dataset.reportFilter;render();});
@@ -330,7 +332,7 @@ function guardUploadLink(event){
 }
 function closeDialog(){if(!mayLeaveEdits({dialog:true,uploads:true}))return false;modal.close();return true;}
 function go(page) {
-  if(!state.profile||ui.role!=='admin'&&['settings','instructors','bookings','changes','calls','payments','guide','cash-receipts'].includes(page))return false;
+  if(!state.profile||ui.role!=='admin'&&['settings','instructors','bookings','changes','calls','payments','guide','cash-receipts','crm'].includes(page))return false;
   if(page===ui.page)return true;
   const booking=['bookings','changes','calls','payments'].includes(page);
   if(!mayLeaveEdits({main:true,dialog:true,uploads:true,leavingPage:booking}))return false;
@@ -465,6 +467,34 @@ function exportCSV() {
   const lines=[['일정ID','강사명','고객명','전화번호','날짜','시작시간','종료시간','보고서링크','보고서내용','보고서등록시각'],...visible().map(s=>[s.id,s.instructor,s.customer,s.phone,kstDate(s.start),time(s.start),time(s.end),s.report?.link,s.report?.text,s.report?.submittedAt])];
   const blob=new Blob(['\uFEFF'+lines.map(r=>r.map(cell).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'});const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=`SLOPE-강습기록-${today}.csv`;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);toast('강습 기록을 내보냈습니다.');
 }
+// CRM 문자 관리(2026-11-29): 문안·링크·발송 상한을 사장이 직접 수정. 저장소 = slope_crm_settings_store RPC.
+let crmSettings,crmLoading=false,crmError='',crmSaving=false;
+async function loadCrmSettings(){
+  if(crmLoading)return;crmLoading=true;crmError='';render();
+  try{const {data,error}=await supabase.rpc('slope_crm_settings_store',{p_action:'get',p_data:{}});
+   if(error)throw new Error(error.message||'CRM 설정을 불러오지 못했습니다.');
+   crmSettings=data?.data||{};
+  }catch(e){crmError=e.message||'CRM 설정을 불러오지 못했습니다.';}
+  finally{crmLoading=false;render();}
+}
+function crmPage(){
+  if(ui.role!=='admin')return '';
+  if(crmSettings===undefined&&!crmLoading&&!crmError)queueMicrotask(loadCrmSettings);
+  return head('CRM 문자 관리','미등록 상담 고객 재접촉 문안입니다. 발송 전 수신동의·시간 규칙은 화면의 안내를 따릅니다.')+renderCrmPage({settings:crmSettings,loading:crmSettings===undefined&&!crmError,error:crmError,saving:crmSaving});
+}
+function bindCrm(){
+  if(ui.page!=='crm'||ui.role!=='admin')return;
+  app.querySelector('[data-crm-retry]')?.addEventListener('click',()=>{crmError='';crmSettings=undefined;render();});
+  app.querySelector('[data-crm-reset]')?.addEventListener('click',()=>{if(confirm('모든 문안을 기본값으로 되돌릴까요? 저장을 눌러야 반영됩니다.')){crmSettings={...CRM_DEFAULTS};render();}});
+  $('#crm-form')?.addEventListener('submit',async e=>{e.preventDefault();
+   const payload=collectCrmForm(e.target);crmSaving=true;render();
+   try{const {data,error}=await supabase.rpc('slope_crm_settings_store',{p_action:'save',p_data:payload});
+    if(error||data?.ok!==true)throw new Error(error?.message||'저장하지 못했습니다.');
+    crmSettings=payload;toast('CRM 문안을 저장했습니다.');
+   }catch(err){toast(err.message||'저장하지 못했습니다.');}
+   finally{crmSaving=false;render();}
+  });
+}
 function cashReceiptPage(){
   if(!canManageCashReceipts(state.profile))return '';
   return head('현금영수증 관리','요청된 강습료와 발급번호를 확인하고, 실제 발급한 회차만 완료 처리하세요.')+renderCashReceipts({profile:state.profile,data:state.cashReceipts,error:state.cashReceiptsError,filter:cashReceiptFilter,query:cashReceiptQuery,selection:cashReceiptSelection});
@@ -579,7 +609,7 @@ async function fetchAdminGuide(force=false){
     if(epoch===authEpoch&&adminGuide.request===request&&canUseAdminGuide(state.profile)&&state.profile.user_id===userId){adminGuide.loading=false;if(ui.page==='guide')render();}
   }
 }
-window.addEventListener('hashchange',()=>{const p=location.hash.slice(1);if(!pageTitles[p])return;if(ui.role!=='admin'&&['settings','instructors','bookings','changes','calls','payments','guide','cash-receipts'].includes(p)){history.replaceState(history.state,'','#'+ui.page);return;}if(!go(p))history.replaceState(history.state,'','#'+ui.page);});
+window.addEventListener('hashchange',()=>{const p=location.hash.slice(1);if(!pageTitles[p])return;if(ui.role!=='admin'&&['settings','instructors','bookings','changes','calls','payments','guide','cash-receipts','crm'].includes(p)){history.replaceState(history.state,'','#'+ui.page);return;}if(!go(p))history.replaceState(history.state,'','#'+ui.page);});
 function instructorPage() {
   const {visible,removed}=staffDirectoryGroups(state.roster);
   const card=m=>{
@@ -667,7 +697,7 @@ async function refreshWorkspace(existing=null,{background=false}={}) {
   if(staffDestination(data.profile,{bookingIntent:bookingRequested})==='booking'){routeToBooking();return data;}
   clearBookingIntent();
   state=data;reconcileDriveAccess();ui.role=data.profile.role;ui.instructor=data.profile.display_name;setInstructorPrivacy(data.profile);
-  if(ui.role!=='admin'&&['settings','instructors','bookings','changes','calls','payments','guide','cash-receipts'].includes(ui.page)){ui.page='dashboard';if(['#guide','#cash-receipts'].includes(location.hash))history.replaceState(history.state,'','#dashboard');}
+  if(ui.role!=='admin'&&['settings','instructors','bookings','changes','calls','payments','guide','cash-receipts','crm'].includes(ui.page)){ui.page='dashboard';if(['#guide','#cash-receipts'].includes(location.hash))history.replaceState(history.state,'','#dashboard');}
   state.surveyLinks=canManageSurveyLinks()&&userAtStart===data.profile.user_id?previousLinks:{};
   state.outbox=[];
   state.automation=userAtStart===data.profile.user_id?previousAutomation:null;
