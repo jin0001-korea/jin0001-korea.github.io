@@ -68,7 +68,10 @@ const META=[
   {key:'scarcity_risen',label:'희소성 문구 — 라이즌',type:'text'},
   {key:'link_kakao_catch',label:'카카오채널 링크 — 캐치 (#{카톡링크})',type:'url'},
   {key:'link_kakao_risen',label:'카카오채널 링크 — 라이즌',type:'url'},
-  {key:'optout_number',label:'무료수신거부 번호 (080) — 등록 후 입력',type:'text'},
+  {key:'optout_number',label:'무료수신거부 번호 (080)',type:'text'},
+  {key:'sender_catch',label:'문자 발신번호 — 캐치',type:'text'},
+  {key:'sender_risen',label:'문자 발신번호 — 라이즌',type:'text'},
+  {key:'sender_coconut',label:'문자 발신번호 — 코코넛',type:'text'},
   {key:'cap_weekly',label:'같은 고객 주간 발송 상한(통)',type:'number'},
   {key:'send_hours',label:'발송 시각 (연결률 최고: 11시·14시)',type:'text'},
 ];
