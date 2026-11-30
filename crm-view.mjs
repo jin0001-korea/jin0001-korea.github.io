@@ -39,8 +39,12 @@ export const CRM_DEFAULTS=Object.freeze({
 
 📸 강습 사진·영상 전달과 🎁 특가 알림은 채널 친구에게만 드려요.
 왼쪽 위 'Ch+' 버튼으로 미리 추가해 두세요!`,
-  scarcity_catch:'특가 12월·1월 주말 잔여 타임 3개 — 12월 20일 이후는 주말 배정이 어렵습니다.',
-  scarcity_risen:'셀프예약 1:1 선착순 9.9만원 — 12월 20일 이후는 주말 배정이 어렵습니다.',
+  scarcity_catch_a:'특가 12월·1월 주말 잔여 타임 3개 — 12월 20일 이후는 주말 배정이 어렵습니다.',
+  scarcity_catch_b:'',
+  scarcity_catch_c:'',
+  scarcity_risen_a:'셀프예약 1:1 선착순 9.9만원 — 12월 20일 이후는 주말 배정이 어렵습니다.',
+  scarcity_risen_b:'',
+  scarcity_risen_c:'',
   link_kakao_catch:'',
   link_kakao_risen:'',
   optout_number:'',
@@ -63,9 +67,13 @@ const FIELDS=[
 ];
 
 const META=[
-  {key:'scarcity_catch',label:'희소성 문구 — 캐치 (#{희소문구}에 들어감)',type:'text',
-   help:'실제 잔여·배정 상황과 일치해야 합니다. 사실과 다르면 표시광고법 위반(과징금 선례 있음).'},
-  {key:'scarcity_risen',label:'희소성 문구 — 라이즌',type:'text'},
+  {key:'scarcity_catch_a',label:'희소문구 — 캐치 A (#{희소문구} 자리에 로테이션)',type:'text',
+   help:'A·B·C 중 입력된 것들을 발송 건마다 번갈아 씁니다. 실제 잔여·배정 상황과 일치해야 합니다(표시광고법).'},
+  {key:'scarcity_catch_b',label:'희소문구 — 캐치 B',type:'text'},
+  {key:'scarcity_catch_c',label:'희소문구 — 캐치 C',type:'text'},
+  {key:'scarcity_risen_a',label:'희소문구 — 라이즌 A',type:'text'},
+  {key:'scarcity_risen_b',label:'희소문구 — 라이즌 B',type:'text'},
+  {key:'scarcity_risen_c',label:'희소문구 — 라이즌 C',type:'text'},
   {key:'link_kakao_catch',label:'카카오채널 링크 — 캐치 (#{카톡링크})',type:'url',help:'캐치 pf.kakao.com/_aiQuG · 라이즌 pf.kakao.com/_JxabMG (입력 완료)'},
   {key:'link_kakao_risen',label:'카카오채널 링크 — 라이즌',type:'url'},
   {key:'optout_number',label:'무료수신거부 번호 (080)',type:'text'},
