@@ -19,7 +19,7 @@ export const CRM_DEFAULTS=Object.freeze({
 카카오톡 문의 #{카톡링크}
 무료수신거부 #{수신거부번호}`,
   msg_seg3_final:`(광고) #{업체명}
-#{고객명}님, 강습 일정은 결정하셨을까요? 이번 안내를 마지막으로 더 연락드리지 않겠습니다.
+#{고객명}님, 강습 일정은 결정하셨을까요?
 궁금한 점은 언제든 카카오톡으로 연락 주세요. #{카톡링크}
 무료수신거부 #{수신거부번호}`,
   kakao_nudge_first_catch:`🎿 채널 친구만 받는 혜택이 있어요!
@@ -66,7 +66,7 @@ const META=[
   {key:'scarcity_catch',label:'희소성 문구 — 캐치 (#{희소문구}에 들어감)',type:'text',
    help:'실제 잔여·배정 상황과 일치해야 합니다. 사실과 다르면 표시광고법 위반(과징금 선례 있음).'},
   {key:'scarcity_risen',label:'희소성 문구 — 라이즌',type:'text'},
-  {key:'link_kakao_catch',label:'카카오채널 링크 — 캐치 (#{카톡링크})',type:'url'},
+  {key:'link_kakao_catch',label:'카카오채널 링크 — 캐치 (#{카톡링크})',type:'url',help:'캐치 pf.kakao.com/_aiQuG · 라이즌 pf.kakao.com/_JxabMG (입력 완료)'},
   {key:'link_kakao_risen',label:'카카오채널 링크 — 라이즌',type:'url'},
   {key:'optout_number',label:'무료수신거부 번호 (080)',type:'text'},
   {key:'sender_catch',label:'문자 발신번호 — 캐치',type:'text'},
